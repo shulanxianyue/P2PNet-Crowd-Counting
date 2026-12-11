@@ -1,5 +1,26 @@
 # P2PNet Crowd Counting
 
+Re-implementation of **P2PNet**, a purely point-based framework for crowd counting: instead of estimating a blurry density map, the network directly predicts the (x, y) location of every person in the image.
+
+Team project for the Deep Learning course at **ESIEE Paris**, by **PENG Zhenzhen** and **Andrei STUPU**.
+
+📊 Presentation slides: [Deep learning presentation-1.pdf](Deep%20learning%20presentation-1.pdf)
+
+## Method
+
+- **Backbone:** VGG16-BN ([backbone.py](backbone.py)), features taken at strides 8 and 16
+- **Neck:** Feature Pyramid Network to fuse deep (semantic) and shallow (detail) features
+- **Heads:** two parallel branches per anchor point: a regression head (Δx, Δy offset) and a classification head (person / background score) — see [p2pnet.py](p2pnet.py)
+- **One-to-one matching:** Hungarian algorithm (`scipy.optimize.linear_sum_assignment`) assigns each ground-truth person to a single prediction, minimising a cost that combines classification score and point distance
+- **Loss:** BCE-with-logits classification loss (optional focal weighting) + MSE point-regression loss on matched points
+- **Training strategy:** backbone frozen first for stability, then unfrozen with a smaller learning rate; early stopping on validation MAE
+- **Data:** ShanghaiTech Part A (highly congested scenes); shortest side resized to 224 then random 224×224 crops, horizontal flips and colour jitter for training; at test time only the shortest side is resized, keeping the original aspect ratio
+- **Demo:** Streamlit app ([demo_app.py](demo_app.py))
+
+## Reference
+
+Q. Song et al., *Rethinking Counting and Localization in Crowds: A Purely Point-Based Framework*, ICCV 2021.
+
 ## Quickstart (end-to-end)
 1) **Download the ShanghaiTech dataset (Part A + Part B)**
    - GitHub: https://github.com/desenzhou/ShanghaiTechDataset
